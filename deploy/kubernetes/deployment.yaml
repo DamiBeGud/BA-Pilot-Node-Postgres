@@ -1,0 +1,72 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ba-pilot-node-pg-20261128
+  namespace: deployflow-test
+  labels: &id001
+    app.kubernetes.io/name: ba-pilot-node-pg-20261128
+    app.kubernetes.io/managed-by: deployflow
+    app.kubernetes.io/instance: a52e8d80-39a3-471e-8062-067d77a35499
+spec:
+  replicas: 1
+  selector:
+    matchLabels: *id001
+  template:
+    metadata:
+      labels: *id001
+      annotations:
+        deployflow.io/config-sha256: 508430336ac3098dae33525c9957b2a673240b4d6380d53bfbaeceec2ef02068
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: ba-pilot-node-pg-20261128
+        image: ghcr.io/damibegud/ba-pilot-node-postgres:fc09a941b54597ebc8550a74a7f69a796f1a9347
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 3216
+          name: http
+        envFrom:
+        - configMapRef:
+            name: ba-pilot-node-pg-20261128-config
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: ba-pilot-node-pg-20261128
+              key: DATABASE_URL
+        - name: API_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: ba-pilot-node-pg-20261128
+              key: API_TOKEN
+        resources:
+          limits:
+            cpu: 500m
+            memory: 512Mi
+          requests:
+            cpu: 100m
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        readinessProbe:
+          httpGet:
+            path: /health/ready
+            port: http
+        livenessProbe:
+          httpGet:
+            path: /health/live
+            port: http
+        startupProbe:
+          httpGet:
+            path: /health/live
+            port: http
+          failureThreshold: 15
+          periodSeconds: 5
